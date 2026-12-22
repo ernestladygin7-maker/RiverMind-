@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b211a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="RiverMind">
+<link rel="manifest" href="manifest.webmanifest">
+<title>RiverMind Poker</title>
+<style>
+:root{color-scheme:dark;--bg:#07130f;--panel:#10231b;--green:#32c786;--muted:#a9b9b1}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(145deg,#07130f,#10251c);color:#f4fff8;font:16px system-ui,Arial,sans-serif}
+main{max-width:980px;margin:auto;padding:24px 16px 48px}.top{display:flex;align-items:center;gap:12px;margin-bottom:20px}
+.logo{width:46px;height:46px;border-radius:14px;background:#1c5b40;display:grid;place-items:center;font-size:25px}
+h1{font-size:27px;margin:0} .sub{color:var(--muted);font-size:14px}
+.panel{background:#10231b;border:1px solid #244737;border-radius:18px;padding:18px;margin:14px 0}
+h2{font-size:18px;margin:0 0 14px}.cards{display:flex;flex-wrap:wrap;gap:8px}
+select,input{background:#081710;color:#fff;border:1px solid #426653;border-radius:10px;padding:11px;font:inherit;min-width:0}
+.card{width:58px;height:76px;border-radius:9px;background:#f8f8f2;color:#111;display:grid;place-items:center;font-size:22px;font-weight:700;border:2px solid #ddd}
+.card.red{color:#c62828}.card.back{background:#183c2b;color:#b9e8d0;border-color:#376b50}
+.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px}
+label{display:grid;gap:6px;color:#c5d5cc;font-size:13px}
+button{border:0;border-radius:12px;background:var(--green);color:#062116;padding:13px 18px;font-weight:800;font-size:15px;cursor:pointer}
+button.secondary{background:#244737;color:#eafff2}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.result{font-size:28px;font-weight:800;color:#69e5ae}.muted{color:var(--muted);font-size:13px;line-height:1.5}
+#message{color:#ffd98a;min-height:20px;margin-top:10px}
+footer{color:#8fa69a;font-size:12px;margin-top:22px}
+</style></head>
+<body><main>
+<div class="top"><div class="logo">♠</div><div><h1>RiverMind</h1><div class="sub">Texas Hold’em hand analysis · Free preview</div></div></div>
+<div class="panel"><h2>Your hole cards</h2><div class="cards" id="hole"><div class="card back">?</div><div class="card back">?</div></div>
+<div class="controls" style="margin-top:14px">
+<label>Card 1<select id="c1"></select></label><label>Card 2<select id="c2"></select></label>
+</div></div>
+<div class="panel"><h2>Community cards</h2><div class="cards" id="board"><div class="card back">?</div><div class="card back">?</div><div class="card back">?</div><div class="card back">?</div><div class="card back">?</div></div>
+<div class="controls" style="margin-top:14px">
+<label>Flop 1<select id="b1"></select></label><label>Flop 2<select id="b2"></select></label><label>Flop 3<select id="b3"></select></label><label>Turn<select id="b4"></select></label><label>River<select id="b5"></select></label>
+</div></div>
+<div class="panel"><h2>Table situation</h2><div class="controls">
+<label>Opponents<select id="opponents"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select></label>
+<label>Pot size<input id="pot" type="number" min="0" value="100"></label><label>Amount to call<input id="call" type="number" min="0" value="20"></label><label>Your stack<input id="stack" type="number" min="0" value="500"></label>
+</div><div class="actions"><button id="analyze">Analyze hand</button><button class="secondary" id="clear">Clear cards</button></div><div id="message"></div></div>
+<div class="panel"><h2>Analysis</h2><div class="muted">Estimated equity against randomly dealt opponent hands (Monte Carlo simulation).</div>
+<div class="result" id="equity">—</div><div id="advice">Choose your cards and select Analyze hand.</div><p class="muted" id="odds"></p></div>
+<footer>RiverMind is an educational hand-review tool. Estimates are approximate and are not a guarantee of winning. Do not use this prototype as live-play advice.</footer>
+</main>
+<script>
+const ranks=['2','3','4','5','6','7','8','9','T','J','Q','K','A'], suits=['♠','♥','♦','♣'];
+const deck=[];for(const s of suits)for(const r of ranks)deck.push(r+s);
+const ids=['c1','c2','b1','b2','b3','b4','b5'];
+for(const id of ids){const el=document.getElementById(id);el.innerHTML='<option value="">Not selected</option>'+deck.map(c=>`<option value="${c}">${c}</option>`).join('');el.addEventListener('change',render)}
+function chosen(){return ids.map(id=>document.getElementById(id).value).filter(Boolean)}
+function render(){const h=[c1.value,c2.value].filter(Boolean),b=[b1.value,b2.value,b3.value,b4.value,b5.value];draw('hole',h,2);draw('board',b,5)}
+function draw(id,vals,n){document.getElementById(id).innerHTML=Array.from({length:n},(_,i)=>{let c=vals[i];return c?`<div class="card ${'♥♦'.includes(c.slice(-1))?'red':''}">${c}</div>`:'<div class="card back">?</div>'}).join('')}
+function shuffle(a){for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function rank5(cs){
+ let rs=cs.map(c=>ranks.indexOf(c[0])+2).sort((a,b)=>b-a), ss=cs.map(c=>c[1]), counts={};rs.forEach(x=>counts[x]=(counts[x]||0)+1);
+ let groups=Object.entries(counts).map(([r,n])=>[n,+r]).sort((a,b)=>b[0]-a[0]||b[1]-a[1]);
+ let uniq=[...new Set(rs)].sort((a,b)=>b-a), straight=0;
+ if(uniq.includes(14))uniq.push(1);
+ for(let i=0;i<=uniq.length-5;i++)if(uniq[i]-uniq[i+4]===4){straight=uniq[i];break}
+ let flush=ss.every(s=>s===ss[0]), sf=flush&&straight;
+ if(sf)return [8,straight];
+ if(groups[0][0]===4)return [7,groups[0][1],groups[1][1]];
+ if(groups[0][0]===3&&groups[1][0]===2)return [6,groups[0][1],groups[1][1]];
+ if(flush)return [5,...rs];
+ if(straight)return [4,straight];
+ if(groups[0][0]===3)return [3,groups[0][1],...groups.slice(1).map(x=>x[1]).sort((a,b)=>b-a)];
+ if(groups[0][0]===2&&groups[1][0]===2)return [2,Math.max(groups[0][1],groups[1][1]),Math.min(groups[0][1],groups[1][1]),groups[2][1]];
+ if(groups[0][0]===2)return [1,groups[0][1],...groups.slice(1).map(x=>x[1]).sort((a,b)=>b-a)];
+ return [0,...rs]
+}
+function cmp(a,b){for(let i=0;i<Math.max(a.length,b.length);i++){if((a[i]||0)!==(b[i]||0))return (a[i]||0)>(b[i]||0)?1:-1}return 0}
+function best7(cs){let best=null;for(let a=0;a<cs.length-4;a++)for(let b=a+1;b<cs.length-3;b++)for(let c=b+1;c<cs.length-2;c++)for(let d=c+1;d<cs.length-1;d++)for(let e=d+1;e<cs.length;e++){let r=rank5([cs[a],cs[b],cs[c],cs[d],cs[e]]);if(!best||cmp(r,best)>0)best=r}return best}
+function simulate(hero,board,nOpp){
+ let wins=0,ties=0,iterations=board.length===5?1:1200;
+ for(let k=0;k<iterations;k++){let rem=shuffle(deck.filter(c=>!hero.includes(c)&&!board.includes(c))),need=5-board.length,run=board.concat(rem.slice(0,need)),pos=need;
+ let hr=best7(hero.concat(run)),won=true,tie=false;
+ for(let o=0;o<nOpp;o++){let opp=rem.slice(pos+o*2,pos+o*2+2);let r=best7(opp.concat(run)),v=cmp(hr,r);if(v<0){won=false;break}else if(v===0)tie=true}
+ if(won){if(tie)ties++;else wins++}
+ }
+ return (wins+ties*.5)/iterations*100;
+}
+document.getElementById('analyze').onclick=()=>{
+ const hero=[c1.value,c2.value],board=[b1.value,b2.value,b3.value,b4.value,b5.value].filter(Boolean),all=chosen();
+ if(hero.some(x=>!x)){message.textContent='Please select both hole cards.';return}
+ if(new Set(all).size!==all.length){message.textContent='A card has been selected more than once.';return}
+ if(hero.length+board.length<2){message.textContent='Select valid cards.';return}
+ message.textContent='';let eq=simulate(hero,board,+opponents.value);equity.textContent=eq.toFixed(1)+'% estimated equity';
+ let potv=Math.max(0,+pot.value),callv=Math.max(0,+call.value),required=callv/(potv+callv||1)*100;
+ advice.textContent=eq>required+12?'Your estimated equity is comfortably above the pot-odds threshold. A call may be worth considering.':eq>=required?'Your estimate is near the pot-odds threshold. Consider position and opponent action.':'Your estimated equity is below the pot-odds threshold. Folding may be worth considering.';
+ odds.textContent=`Pot-odds threshold: ${required.toFixed(1)}%. This is a simplified estimate, not a solver recommendation.`;
+};
+document.getElementById('clear').onclick=()=>{ids.forEach(id=>document.getElementById(id).value='');equity.textContent='—';advice.textContent='Choose your cards and select Analyze hand.';odds.textContent='';message.textContent='';render()};
+render();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('./service-worker.js').catch(()=>{});
+</script></body></html>
