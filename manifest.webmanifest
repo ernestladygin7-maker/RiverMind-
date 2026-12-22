@@ -3,8 +3,8 @@
   "short_name": "RiverMind",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#07130f",
-  "theme_color": "#0b211a",
+  "background_color": "#07130e",
+  "theme_color": "#081b13",
   "icons": [
     {
       "src": "icon-192.png",

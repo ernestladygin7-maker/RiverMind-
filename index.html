@@ -3,97 +3,169 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#0b211a">
+<meta name="theme-color" content="#081b13">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="RiverMind">
 <link rel="manifest" href="manifest.webmanifest">
-<title>RiverMind Poker</title>
+<title>RiverMind — Poker Hand Lab</title>
 <style>
-:root{color-scheme:dark;--bg:#07130f;--panel:#10231b;--green:#32c786;--muted:#a9b9b1}
-*{box-sizing:border-box}body{margin:0;background:linear-gradient(145deg,#07130f,#10251c);color:#f4fff8;font:16px system-ui,Arial,sans-serif}
-main{max-width:980px;margin:auto;padding:24px 16px 48px}.top{display:flex;align-items:center;gap:12px;margin-bottom:20px}
-.logo{width:46px;height:46px;border-radius:14px;background:#1c5b40;display:grid;place-items:center;font-size:25px}
-h1{font-size:27px;margin:0} .sub{color:var(--muted);font-size:14px}
-.panel{background:#10231b;border:1px solid #244737;border-radius:18px;padding:18px;margin:14px 0}
-h2{font-size:18px;margin:0 0 14px}.cards{display:flex;flex-wrap:wrap;gap:8px}
-select,input{background:#081710;color:#fff;border:1px solid #426653;border-radius:10px;padding:11px;font:inherit;min-width:0}
-.card{width:58px;height:76px;border-radius:9px;background:#f8f8f2;color:#111;display:grid;place-items:center;font-size:22px;font-weight:700;border:2px solid #ddd}
-.card.red{color:#c62828}.card.back{background:#183c2b;color:#b9e8d0;border-color:#376b50}
-.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px}
-label{display:grid;gap:6px;color:#c5d5cc;font-size:13px}
-button{border:0;border-radius:12px;background:var(--green);color:#062116;padding:13px 18px;font-weight:800;font-size:15px;cursor:pointer}
-button.secondary{background:#244737;color:#eafff2}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
-.result{font-size:28px;font-weight:800;color:#69e5ae}.muted{color:var(--muted);font-size:13px;line-height:1.5}
-#message{color:#ffd98a;min-height:20px;margin-top:10px}
-footer{color:#8fa69a;font-size:12px;margin-top:22px}
+:root{color-scheme:dark;--bg:#07130e;--panel:#10251b;--line:#294b38;--green:#43d397;--muted:#a9beb1;--gold:#ffd27a}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#163a29 0,#07130e 65%);color:#f3fff7;font:15px system-ui,Arial,sans-serif}
+main{max-width:1060px;margin:auto;padding:22px 15px 48px}.top{display:flex;align-items:center;gap:12px;margin-bottom:20px}.logo{width:48px;height:48px;border-radius:15px;background:#1e6445;display:grid;place-items:center;font-size:27px}.top h1{margin:0;font-size:28px}.sub{color:var(--muted);font-size:13px}
+.panel{background:linear-gradient(145deg,#122b20,#0d2017);border:1px solid var(--line);border-radius:17px;padding:17px;margin:13px 0;box-shadow:0 10px 28px #0003}
+h2{font-size:17px;margin:0 0 13px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:11px}
+label{display:grid;gap:6px;color:#c5d8cc;font-size:12px}select,input{width:100%;background:#08170f;color:#f5fff8;border:1px solid #456b54;border-radius:10px;padding:11px;font:inherit}
+.cards{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 13px}.playing-card{width:53px;height:70px;border-radius:9px;background:#f8f8f1;color:#151515;display:grid;place-items:center;font-size:21px;font-weight:800;border:2px solid #ddd}.red{color:#c62828}.back{background:#193e2c;color:#bcebd0;border-color:#376d50}
+button{border:0;border-radius:11px;background:var(--green);color:#052316;padding:12px 17px;font-weight:800;cursor:pointer}.secondary{background:#294b38;color:#edfff3}.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:13px}
+.note{font-size:12px;color:var(--muted);line-height:1.55}.warning{color:var(--gold);font-size:13px;min-height:20px;margin-top:9px}
+.metric{font-size:31px;font-weight:850;color:#72e8b3}.smallmetric{font-size:20px;font-weight:750}.resultgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}.resultbox{background:#081910;border:1px solid #244733;border-radius:12px;padding:12px}.resultbox .caption{color:var(--muted);font-size:11px}.resultbox strong{display:block;font-size:21px;margin-top:3px}
+#recommendation{font-size:17px;font-weight:700;margin:10px 0 4px}.bar{height:9px;background:#233c2d;border-radius:99px;overflow:hidden;margin-top:8px}.bar>span{display:block;height:100%;background:var(--green);width:0}
+footer{color:#8fa69a;font-size:11px;line-height:1.5;margin-top:20px}
+@media(max-width:500px){.playing-card{width:47px;height:64px}}
 </style></head>
 <body><main>
-<div class="top"><div class="logo">♠</div><div><h1>RiverMind</h1><div class="sub">Texas Hold’em hand analysis · Free preview</div></div></div>
-<div class="panel"><h2>Your hole cards</h2><div class="cards" id="hole"><div class="card back">?</div><div class="card back">?</div></div>
-<div class="controls" style="margin-top:14px">
-<label>Card 1<select id="c1"></select></label><label>Card 2<select id="c2"></select></label>
-</div></div>
-<div class="panel"><h2>Community cards</h2><div class="cards" id="board"><div class="card back">?</div><div class="card back">?</div><div class="card back">?</div><div class="card back">?</div><div class="card back">?</div></div>
-<div class="controls" style="margin-top:14px">
+<header class="top"><div class="logo">♠</div><div><h1>RiverMind</h1><div class="sub">Poker Hand Lab · Range-aware equity preview</div></div></header>
+<section class="panel">
+<h2>Your hole cards</h2><div class="cards" id="holeDisplay"><div class="playing-card back">?</div><div class="playing-card back">?</div></div>
+<div class="grid"><label>Card 1<select id="h1"></select></label><label>Card 2<select id="h2"></select></label></div>
+</section>
+<section class="panel">
+<h2>Community cards</h2><div class="cards" id="boardDisplay"></div>
+<div class="grid">
 <label>Flop 1<select id="b1"></select></label><label>Flop 2<select id="b2"></select></label><label>Flop 3<select id="b3"></select></label><label>Turn<select id="b4"></select></label><label>River<select id="b5"></select></label>
-</div></div>
-<div class="panel"><h2>Table situation</h2><div class="controls">
-<label>Opponents<select id="opponents"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select></label>
-<label>Pot size<input id="pot" type="number" min="0" value="100"></label><label>Amount to call<input id="call" type="number" min="0" value="20"></label><label>Your stack<input id="stack" type="number" min="0" value="500"></label>
-</div><div class="actions"><button id="analyze">Analyze hand</button><button class="secondary" id="clear">Clear cards</button></div><div id="message"></div></div>
-<div class="panel"><h2>Analysis</h2><div class="muted">Estimated equity against randomly dealt opponent hands (Monte Carlo simulation).</div>
-<div class="result" id="equity">—</div><div id="advice">Choose your cards and select Analyze hand.</div><p class="muted" id="odds"></p></div>
-<footer>RiverMind is an educational hand-review tool. Estimates are approximate and are not a guarantee of winning. Do not use this prototype as live-play advice.</footer>
+</div></section>
+<section class="panel">
+<h2>Opponent and table context</h2>
+<div class="grid">
+<label>Number of opponents<select id="opponents"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option><option>6</option><option>7</option></select></label>
+<label>Opponent style<select id="style"><option value="tight">Tight</option><option value="balanced" selected>Balanced</option><option value="loose">Loose</option><option value="aggressive">Aggressive</option></select></label>
+<label>Opponent action<select id="action"><option value="unknown">No action specified</option><option value="limp">Limp / call</option><option value="raise" selected>Raise</option><option value="threebet">3-bet / re-raise</option></select></label>
+<label>Your position<select id="position"><option value="early">Early</option><option value="middle">Middle</option><option value="late" selected>Late / button</option><option value="blind">Small / big blind</option></select></label>
+<label>Pot size<input id="pot" type="number" min="0" value="100"></label>
+<label>Amount to call<input id="call" type="number" min="0" value="20"></label>
+<label>Your remaining stack<input id="stack" type="number" min="0" value="500"></label>
+<label>Simulation trials<select id="trials"><option value="500">500 · quick</option><option value="1500" selected>1,500 · standard</option><option value="4000">4,000 · slower</option></select></label>
+</div>
+<div class="actions"><button id="analyze">Analyze hand</button><button class="secondary" id="clear">Clear cards</button></div><div class="warning" id="message"></div>
+</section>
+<section class="panel">
+<h2>Equity and decision context</h2>
+<div class="resultgrid">
+<div class="resultbox"><div class="caption">Estimated equity</div><div class="metric" id="equity">—</div><div class="bar"><span id="equityBar"></span></div></div>
+<div class="resultbox"><div class="caption">Pot-odds threshold</div><strong id="potOdds">—</strong></div>
+<div class="resultbox"><div class="caption">Estimated hand strength</div><strong id="handName">—</strong></div>
+<div class="resultbox"><div class="caption">Trials completed</div><strong id="trialCount">—</strong></div>
+</div>
+<div class="resultbox" style="margin-top:13px">
+<div class="caption">RiverMind's suggested action</div>
+<div id="actionBadge" class="metric" style="font-size:25px">—</div>
+<div id="recommendation">Choose your cards and analyze a hand.</div>
+</div>
+<p class="note" id="explanation">Equity is estimated against weighted opponent starting-hand ranges, not random cards alone.</p>
+</section>
+<section class="panel">
+<h2>What this version does — and does not do</h2>
+<p class="note">This version uses a hand evaluator and a simplified, configurable pre-flop range model. Opponent ranges are approximations based on style and action; they are not learned from real player histories. The output is educational decision support, not a GTO solution or a guarantee of profit. Review hands away from live tables.</p>
+</section>
+<footer>RiverMind is an educational hand-review tool. It does not read opponents' hidden cards, connect to poker rooms, or provide live-play assistance. Estimates can vary with simulation trials and the simplified range assumptions.</footer>
 </main>
 <script>
-const ranks=['2','3','4','5','6','7','8','9','T','J','Q','K','A'], suits=['♠','♥','♦','♣'];
-const deck=[];for(const s of suits)for(const r of ranks)deck.push(r+s);
-const ids=['c1','c2','b1','b2','b3','b4','b5'];
+const ranks=['2','3','4','5','6','7','8','9','T','J','Q','K','A'], suits=['♠','♥','♦','♣'], deck=[];
+for(const s of suits)for(const r of ranks)deck.push(r+s);
+const ids=['h1','h2','b1','b2','b3','b4','b5'];
 for(const id of ids){const el=document.getElementById(id);el.innerHTML='<option value="">Not selected</option>'+deck.map(c=>`<option value="${c}">${c}</option>`).join('');el.addEventListener('change',render)}
-function chosen(){return ids.map(id=>document.getElementById(id).value).filter(Boolean)}
-function render(){const h=[c1.value,c2.value].filter(Boolean),b=[b1.value,b2.value,b3.value,b4.value,b5.value];draw('hole',h,2);draw('board',b,5)}
-function draw(id,vals,n){document.getElementById(id).innerHTML=Array.from({length:n},(_,i)=>{let c=vals[i];return c?`<div class="card ${'♥♦'.includes(c.slice(-1))?'red':''}">${c}</div>`:'<div class="card back">?</div>'}).join('')}
-function shuffle(a){for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
-function rank5(cs){
- let rs=cs.map(c=>ranks.indexOf(c[0])+2).sort((a,b)=>b-a), ss=cs.map(c=>c[1]), counts={};rs.forEach(x=>counts[x]=(counts[x]||0)+1);
- let groups=Object.entries(counts).map(([r,n])=>[n,+r]).sort((a,b)=>b[0]-a[0]||b[1]-a[1]);
- let uniq=[...new Set(rs)].sort((a,b)=>b-a), straight=0;
- if(uniq.includes(14))uniq.push(1);
+function get(id){return document.getElementById(id).value}
+function selected(){return ids.map(get).filter(Boolean)}
+function draw(id,vals,n){document.getElementById(id).innerHTML=Array.from({length:n},(_,i)=>{const c=vals[i];return c?`<div class="playing-card ${'♥♦'.includes(c[1])?'red':''}">${c}</div>`:'<div class="playing-card back">?</div>'}).join('')}
+function render(){draw('holeDisplay',[get('h1'),get('h2')],2);draw('boardDisplay',[get('b1'),get('b2'),get('b3'),get('b4'),get('b5')],5)}
+function shuffled(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function fiveRank(cs){
+ const v=cs.map(c=>ranks.indexOf(c[0])+2).sort((a,b)=>b-a), ss=cs.map(c=>c[1]), counts={};v.forEach(x=>counts[x]=(counts[x]||0)+1);
+ const groups=Object.entries(counts).map(([r,n])=>({n,r:+r})).sort((a,b)=>b.n-a.n||b.r-a.r);
+ const uniq=[...new Set(v)];if(uniq.includes(14))uniq.push(1);let straight=0;
  for(let i=0;i<=uniq.length-5;i++)if(uniq[i]-uniq[i+4]===4){straight=uniq[i];break}
- let flush=ss.every(s=>s===ss[0]), sf=flush&&straight;
- if(sf)return [8,straight];
- if(groups[0][0]===4)return [7,groups[0][1],groups[1][1]];
- if(groups[0][0]===3&&groups[1][0]===2)return [6,groups[0][1],groups[1][1]];
- if(flush)return [5,...rs];
+ const flush=ss.every(s=>s===ss[0]);
+ if(flush&&straight)return [8,straight];
+ if(groups[0].n===4)return [7,groups[0].r,groups[1].r];
+ if(groups[0].n===3&&groups[1].n===2)return [6,groups[0].r,groups[1].r];
+ if(flush)return [5,...v];
  if(straight)return [4,straight];
- if(groups[0][0]===3)return [3,groups[0][1],...groups.slice(1).map(x=>x[1]).sort((a,b)=>b-a)];
- if(groups[0][0]===2&&groups[1][0]===2)return [2,Math.max(groups[0][1],groups[1][1]),Math.min(groups[0][1],groups[1][1]),groups[2][1]];
- if(groups[0][0]===2)return [1,groups[0][1],...groups.slice(1).map(x=>x[1]).sort((a,b)=>b-a)];
- return [0,...rs]
+ if(groups[0].n===3)return [3,groups[0].r,...groups.slice(1).map(g=>g.r).sort((a,b)=>b-a)];
+ if(groups[0].n===2&&groups[1].n===2)return [2,Math.max(groups[0].r,groups[1].r),Math.min(groups[0].r,groups[1].r),groups[2].r];
+ if(groups[0].n===2)return [1,groups[0].r,...groups.slice(1).map(g=>g.r).sort((a,b)=>b-a)];
+ return [0,...v]
 }
-function cmp(a,b){for(let i=0;i<Math.max(a.length,b.length);i++){if((a[i]||0)!==(b[i]||0))return (a[i]||0)>(b[i]||0)?1:-1}return 0}
-function best7(cs){let best=null;for(let a=0;a<cs.length-4;a++)for(let b=a+1;b<cs.length-3;b++)for(let c=b+1;c<cs.length-2;c++)for(let d=c+1;d<cs.length-1;d++)for(let e=d+1;e<cs.length;e++){let r=rank5([cs[a],cs[b],cs[c],cs[d],cs[e]]);if(!best||cmp(r,best)>0)best=r}return best}
-function simulate(hero,board,nOpp){
- let wins=0,ties=0,iterations=board.length===5?1:1200;
- for(let k=0;k<iterations;k++){let rem=shuffle(deck.filter(c=>!hero.includes(c)&&!board.includes(c))),need=5-board.length,run=board.concat(rem.slice(0,need)),pos=need;
- let hr=best7(hero.concat(run)),won=true,tie=false;
- for(let o=0;o<nOpp;o++){let opp=rem.slice(pos+o*2,pos+o*2+2);let r=best7(opp.concat(run)),v=cmp(hr,r);if(v<0){won=false;break}else if(v===0)tie=true}
- if(won){if(tie)ties++;else wins++}
+function compare(a,b){for(let i=0;i<Math.max(a.length,b.length);i++){const x=a[i]||0,y=b[i]||0;if(x!==y)return x>y?1:-1}return 0}
+function bestHand(cs){let best=null;for(let a=0;a<cs.length-4;a++)for(let b=a+1;b<cs.length-3;b++)for(let c=b+1;c<cs.length-2;c++)for(let d=c+1;d<cs.length-1;d++)for(let e=d+1;e<cs.length;e++){const r=fiveRank([cs[a],cs[b],cs[c],cs[d],cs[e]]);if(!best||compare(r,best)>0)best=r}return best}
+const handNames=['High card','One pair','Two pair','Three of a kind','Straight','Flush','Full house','Four of a kind','Straight flush'];
+function handLabel(r){return handNames[r[0]]}
+function preflopScore(a,b){
+ let ra=ranks.indexOf(a[0])+2,rb=ranks.indexOf(b[0])+2,hi=Math.max(ra,rb),lo=Math.min(ra,rb),suited=a[1]===b[1],pair=ra===rb,gap=hi-lo;
+ let score=hi/14*.42+lo/14*.2+(suited?.09:0)+(pair?.25:0);
+ if(!pair){if(gap===1)score+=.08;else if(gap===2)score+=.035;else if(gap>=5)score-=.09}
+ if(hi>=11&&lo>=10)score+=.07;
+ return Math.max(.03,Math.min(.99,score));
+}
+function rangeWeight(a,b,style,action,position){
+ let s=preflopScore(a,b), threshold={tight:.62,balanced:.48,loose:.32,aggressive:.38}[style];
+ if(action==='limp')threshold-=.16;if(action==='raise')threshold+=.05;if(action==='threebet')threshold+=.22;
+ if(position==='early')threshold+=.08;if(position==='late')threshold-=.07;if(position==='blind')threshold-=.02;
+ const width=style==='tight'?.18:style==='loose'?.32:.25;
+ let w=1/(1+Math.exp(-(s-threshold)*22/width));
+ // Give premium pairs and high-card combinations a meaningful floor.
+ if(s>.83)w=Math.max(w,.92);
+ return .015+w*2.8;
+}
+function weightedOpponent(rem,style,action,position){
+ const combos=[];for(let i=0;i<rem.length;i++)for(let j=i+1;j<rem.length;j++)combos.push([rem[i],rem[j],rangeWeight(rem[i],rem[j],style,action,position)]);
+ let total=combos.reduce((t,c)=>t+c[2],0),pick=Math.random()*total;
+ for(const c of combos){pick-=c[2];if(pick<=0)return c.slice(0,2)}
+ return combos[combos.length-1].slice(0,2);
+}
+function simulate(hero,board,nOpp,style,action,position,trials){
+ let wins=0,ties=0,done=0;
+ for(let t=0;t<trials;t++){
+  let rem=shuffled(deck.filter(c=>!hero.includes(c)&&!board.includes(c))),runBoard=board.slice();
+  while(runBoard.length<5)runBoard.push(rem.shift());
+  const heroRank=bestHand(hero.concat(runBoard));let best=1,oppTie=false,valid=true;
+  for(let o=0;o<nOpp;o++){
+   if(rem.length<2){valid=false;break}
+   const opp=weightedOpponent(rem,style,action,position);rem=rem.filter(c=>c!==opp[0]&&c!==opp[1]);
+   const cmp=compare(heroRank,bestHand(opp.concat(runBoard)));
+   if(cmp<0){best=0;break}else if(cmp===0)oppTie=true;
+  }
+  if(best){if(oppTie)ties++;else wins++}done++;
  }
- return (wins+ties*.5)/iterations*100;
+ return {equity:(wins+ties*.5)/done*100,done};
 }
 document.getElementById('analyze').onclick=()=>{
- const hero=[c1.value,c2.value],board=[b1.value,b2.value,b3.value,b4.value,b5.value].filter(Boolean),all=chosen();
- if(hero.some(x=>!x)){message.textContent='Please select both hole cards.';return}
- if(new Set(all).size!==all.length){message.textContent='A card has been selected more than once.';return}
- if(hero.length+board.length<2){message.textContent='Select valid cards.';return}
- message.textContent='';let eq=simulate(hero,board,+opponents.value);equity.textContent=eq.toFixed(1)+'% estimated equity';
- let potv=Math.max(0,+pot.value),callv=Math.max(0,+call.value),required=callv/(potv+callv||1)*100;
- advice.textContent=eq>required+12?'Your estimated equity is comfortably above the pot-odds threshold. A call may be worth considering.':eq>=required?'Your estimate is near the pot-odds threshold. Consider position and opponent action.':'Your estimated equity is below the pot-odds threshold. Folding may be worth considering.';
- odds.textContent=`Pot-odds threshold: ${required.toFixed(1)}%. This is a simplified estimate, not a solver recommendation.`;
+ const hero=[get('h1'),get('h2')],board=['b1','b2','b3','b4','b5'].map(get).filter(Boolean),all=selected();
+ if(hero.some(x=>!x)){message.textContent='Select both of your hole cards.';return}
+ if(new Set(all).size!==all.length){message.textContent='Each selected card must be unique.';return}
+ const nOpp=+get('opponents'),style=get('style'),action=get('action'),position=get('position'),trials=+get('trials');
+ message.textContent='Running simulations…';
+ setTimeout(()=>{
+  const result=simulate(hero,board,nOpp,style,action,position,trials),eq=result.equity,pot=Math.max(0,+get('pot')),call=Math.max(0,+get('call')),threshold=call/(pot+call||1)*100;
+  const hand=bestHand(hero.concat(board));
+  equity.textContent=eq.toFixed(1)+'%';equityBar.style.width=Math.max(0,Math.min(100,eq))+'%';potOdds.textContent=threshold.toFixed(1)+'%';handName.textContent=handLabel(hand);trialCount.textContent=result.done.toLocaleString();
+  const margin=eq-threshold;
+  let suggested='CALL', detail='';
+  if(call===0){
+    suggested='CHECK'; detail='No amount is required to continue. Checking keeps the pot under control; consider betting only with a separate value or bluff plan.';
+  } else if(margin < -3){
+    suggested='FOLD'; detail='Your estimated equity is below the price offered by the pot. Folding is the cautious default under these simplified assumptions.';
+  } else if(margin <= 8){
+    suggested='CALL / CLOSE'; detail='Your estimate is near the pot-odds threshold. This is a close spot; position, opponent tendencies and future-street plans matter.';
+  } else {
+    suggested='CALL'; detail='Your estimated equity is comfortably above the pot-odds threshold. Calling may be profitable if the range assumptions are reasonable.';
+  }
+  actionBadge.textContent=suggested;
+  recommendation.textContent=detail;
+  explanation.textContent=`Estimated equity versus ${nOpp} ${style} opponent(s), using a simplified ${action} range model. Equity is ${margin>=0?'above':'below'} the pot-odds threshold by ${Math.abs(margin).toFixed(1)} percentage points. This simplified tool does not calculate a full raise strategy, bet sizing, or future-street expected value.`;
+  message.textContent='Analysis complete. Change assumptions and run it again to compare.';
+ },30);
 };
-document.getElementById('clear').onclick=()=>{ids.forEach(id=>document.getElementById(id).value='');equity.textContent='—';advice.textContent='Choose your cards and select Analyze hand.';odds.textContent='';message.textContent='';render()};
+document.getElementById('clear').onclick=()=>{ids.forEach(id=>document.getElementById(id).value='');['equity','potOdds','handName','trialCount'].forEach(id=>document.getElementById(id).textContent='—');equityBar.style.width='0';actionBadge.textContent='—';recommendation.textContent='Choose your cards and analyze a hand.';explanation.textContent='Equity is estimated against weighted opponent starting-hand ranges.';message.textContent='';render()};
 render();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./service-worker.js').catch(()=>{});
 </script></body></html>
