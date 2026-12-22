@@ -46,13 +46,17 @@ footer{color:#8fa69a;font-size:11px;line-height:1.5;margin-top:20px}
 <label>Your remaining stack<input id="stack" type="number" min="0" value="500"></label>
 <label>Simulation trials<select id="trials"><option value="500">500 · quick</option><option value="1500" selected>1,500 · standard</option><option value="4000">4,000 · slower</option></select></label>
 </div>
+<div style="margin-top:15px">
+<strong>Known opponent cards (optional)</strong>
+<p class="note">Enter both cards for an opponent if you know them. Leave both blank to estimate that opponent from the selected range model.</p>
+<div class="grid" id="knownOpponents"><div class="resultbox oppCards" data-opponent="1" style="padding:10px"><strong>Opponent 1</strong><div class="grid" style="grid-template-columns:1fr 1fr;margin-top:8px"><label>Card 1<select id="o1a"></select></label><label>Card 2<select id="o1b"></select></label></div></div><div class="resultbox oppCards" data-opponent="2" style="padding:10px"><strong>Opponent 2</strong><div class="grid" style="grid-template-columns:1fr 1fr;margin-top:8px"><label>Card 1<select id="o2a"></select></label><label>Card 2<select id="o2b"></select></label></div></div><div class="resultbox oppCards" data-opponent="3" style="padding:10px"><strong>Opponent 3</strong><div class="grid" style="grid-template-columns:1fr 1fr;margin-top:8px"><label>Card 1<select id="o3a"></select></label><label>Card 2<select id="o3b"></select></label></div></div><div class="resultbox oppCards" data-opponent="4" style="padding:10px"><strong>Opponent 4</strong><div class="grid" style="grid-template-columns:1fr 1fr;margin-top:8px"><label>Card 1<select id="o4a"></select></label><label>Card 2<select id="o4b"></select></label></div></div><div class="resultbox oppCards" data-opponent="5" style="padding:10px"><strong>Opponent 5</strong><div class="grid" style="grid-template-columns:1fr 1fr;margin-top:8px"><label>Card 1<select id="o5a"></select></label><label>Card 2<select id="o5b"></select></label></div></div><div class="resultbox oppCards" data-opponent="6" style="padding:10px"><strong>Opponent 6</strong><div class="grid" style="grid-template-columns:1fr 1fr;margin-top:8px"><label>Card 1<select id="o6a"></select></label><label>Card 2<select id="o6b"></select></label></div></div><div class="resultbox oppCards" data-opponent="7" style="padding:10px"><strong>Opponent 7</strong><div class="grid" style="grid-template-columns:1fr 1fr;margin-top:8px"><label>Card 1<select id="o7a"></select></label><label>Card 2<select id="o7b"></select></label></div></div></div></div>
 <div class="actions"><button id="analyze">Analyze hand</button><button class="secondary" id="clear">Clear cards</button></div><div class="warning" id="message"></div>
 </section>
 <section class="panel">
 <h2>Equity and decision context</h2>
 <div class="resultgrid">
 <div class="resultbox"><div class="caption">Estimated equity</div><div class="metric" id="equity">—</div><div class="bar"><span id="equityBar"></span></div></div>
-<div class="resultbox"><div class="caption">Pot-odds threshold</div><strong id="potOdds">—</strong></div>
+<div class="resultbox"><div class="caption">Chance to win outright</div><strong id="winProbability">—</strong></div>\n<div class="resultbox"><div class="caption">Chance to tie</div><strong id="tieProbability">—</strong></div>\n<div class="resultbox"><div class="caption">Pot-odds threshold</div><strong id="potOdds">—</strong></div>
 <div class="resultbox"><div class="caption">Estimated hand strength</div><strong id="handName">—</strong></div>
 <div class="resultbox"><div class="caption">Trials completed</div><strong id="trialCount">—</strong></div>
 </div>
@@ -61,7 +65,7 @@ footer{color:#8fa69a;font-size:11px;line-height:1.5;margin-top:20px}
 <div id="actionBadge" class="metric" style="font-size:25px">—</div>
 <div id="recommendation">Choose your cards and analyze a hand.</div>
 </div>
-<p class="note" id="explanation">Equity is estimated against weighted opponent starting-hand ranges, not random cards alone.</p>
+<p class="note" id="explanation">Equity is estimated against weighted opponent starting-hand ranges. Win probability excludes ties; equity gives you a share of tied pots.</p>
 </section>
 <section class="panel">
 <h2>What this version does — and does not do</h2>
@@ -72,10 +76,19 @@ footer{color:#8fa69a;font-size:11px;line-height:1.5;margin-top:20px}
 <script>
 const ranks=['2','3','4','5','6','7','8','9','T','J','Q','K','A'], suits=['♠','♥','♦','♣'], deck=[];
 for(const s of suits)for(const r of ranks)deck.push(r+s);
-const ids=['h1','h2','b1','b2','b3','b4','b5'];
-for(const id of ids){const el=document.getElementById(id);el.innerHTML='<option value="">Not selected</option>'+deck.map(c=>`<option value="${c}">${c}</option>`).join('');el.addEventListener('change',render)}
+const baseIds=['h1','h2','b1','b2','b3','b4','b5'];
+const oppIds=Array.from({length:7},(_,i)=>[`o${i+1}a`,`o${i+1}b`]).flat();
+const ids=[...baseIds,...oppIds];
+for(const id of ids){const el=document.getElementById(id);el.innerHTML='<option value="">Not selected</option>'+deck.map(c=>`<option value="${c}">${c}</option>`).join('');el.addEventListener('change',()=>{updateCardOptions();render();updateOpponentVisibility()})}
 function get(id){return document.getElementById(id).value}
 function selected(){return ids.map(get).filter(Boolean)}
+function updateCardOptions(){
+ const chosen=new Map();
+ for(const id of ids){const v=get(id);if(v)chosen.set(v,id)}
+ for(const id of ids){const el=document.getElementById(id),own=get(id);for(const opt of el.options){if(!opt.value)continue;opt.disabled=chosen.has(opt.value)&&opt.value!==own}}
+}
+function updateOpponentVisibility(){const n=+get('opponents');document.querySelectorAll('.oppCards').forEach(el=>{el.style.display=+el.dataset.opponent<=n?'block':'none'})}
+function knownOpponents(n){return Array.from({length:n},(_,i)=>[get(`o${i+1}a`),get(`o${i+1}b`)])}
 function draw(id,vals,n){document.getElementById(id).innerHTML=Array.from({length:n},(_,i)=>{const c=vals[i];return c?`<div class="playing-card ${'♥♦'.includes(c[1])?'red':''}">${c}</div>`:'<div class="playing-card back">?</div>'}).join('')}
 function render(){draw('holeDisplay',[get('h1'),get('h2')],2);draw('boardDisplay',[get('b1'),get('b2'),get('b3'),get('b4'),get('b5')],5)}
 function shuffled(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
@@ -122,32 +135,37 @@ function weightedOpponent(rem,style,action,position){
  for(const c of combos){pick-=c[2];if(pick<=0)return c.slice(0,2)}
  return combos[combos.length-1].slice(0,2);
 }
-function simulate(hero,board,nOpp,style,action,position,trials){
- let wins=0,ties=0,done=0;
+function simulate(hero,board,nOpp,style,action,position,trials,known){
+ let wins=0,ties=0,equityShare=0,done=0;
+ const fixed=known.flat().filter(Boolean);
  for(let t=0;t<trials;t++){
-  let rem=shuffled(deck.filter(c=>!hero.includes(c)&&!board.includes(c))),runBoard=board.slice();
+  let rem=shuffled(deck.filter(c=>!hero.includes(c)&&!board.includes(c)&&!fixed.includes(c))),runBoard=board.slice();
   while(runBoard.length<5)runBoard.push(rem.shift());
-  const heroRank=bestHand(hero.concat(runBoard));let best=1,oppTie=false,valid=true;
+  const heroRank=bestHand(hero.concat(runBoard));let beaten=false,tiedPlayers=0;
   for(let o=0;o<nOpp;o++){
-   if(rem.length<2){valid=false;break}
-   const opp=weightedOpponent(rem,style,action,position);rem=rem.filter(c=>c!==opp[0]&&c!==opp[1]);
+   let opp=known[o];
+   if(!opp[0]&&!opp[1])opp=weightedOpponent(rem,style,action,position);
+   rem=rem.filter(c=>c!==opp[0]&&c!==opp[1]);
    const cmp=compare(heroRank,bestHand(opp.concat(runBoard)));
-   if(cmp<0){best=0;break}else if(cmp===0)oppTie=true;
+   if(cmp<0){beaten=true;break}else if(cmp===0)tiedPlayers++;
   }
-  if(best){if(oppTie)ties++;else wins++}done++;
+  if(!beaten){if(tiedPlayers===0){wins++;equityShare++}else{ties++;equityShare+=1/(tiedPlayers+1)}}
+  done++;
  }
- return {equity:(wins+ties*.5)/done*100,done};
+ return {equity:equityShare/done*100,winProbability:wins/done*100,tieProbability:ties/done*100,done};
 }
 document.getElementById('analyze').onclick=()=>{
  const hero=[get('h1'),get('h2')],board=['b1','b2','b3','b4','b5'].map(get).filter(Boolean),all=selected();
+ const nOpp=+get('opponents'),known=knownOpponents(nOpp);
+ if(known.some(pair=>(!!pair[0])!==(!!pair[1]))){message.textContent='For a known opponent, select both cards or leave both blank.';return}
  if(hero.some(x=>!x)){message.textContent='Select both of your hole cards.';return}
  if(new Set(all).size!==all.length){message.textContent='Each selected card must be unique.';return}
- const nOpp=+get('opponents'),style=get('style'),action=get('action'),position=get('position'),trials=+get('trials');
+ const style=get('style'),action=get('action'),position=get('position'),trials=+get('trials');
  message.textContent='Running simulations…';
  setTimeout(()=>{
-  const result=simulate(hero,board,nOpp,style,action,position,trials),eq=result.equity,pot=Math.max(0,+get('pot')),call=Math.max(0,+get('call')),threshold=call/(pot+call||1)*100;
-  const hand=bestHand(hero.concat(board));
-  equity.textContent=eq.toFixed(1)+'%';equityBar.style.width=Math.max(0,Math.min(100,eq))+'%';potOdds.textContent=threshold.toFixed(1)+'%';handName.textContent=handLabel(hand);trialCount.textContent=result.done.toLocaleString();
+  const result=simulate(hero,board,nOpp,style,action,position,trials,known),eq=result.equity,pot=Math.max(0,+get('pot')),call=Math.max(0,+get('call')),threshold=call/(pot+call||1)*100;
+  const hand=board.length>=3?bestHand(hero.concat(board)):null;
+  equity.textContent=eq.toFixed(1)+'%';winProbability.textContent=result.winProbability.toFixed(1)+'%';tieProbability.textContent=result.tieProbability.toFixed(1)+'%';equityBar.style.width=Math.max(0,Math.min(100,eq))+'%';potOdds.textContent=threshold.toFixed(1)+'%';handName.textContent=hand?handLabel(hand):'Pre-flop';trialCount.textContent=result.done.toLocaleString();
   const margin=eq-threshold;
   let suggested='CALL', detail='';
   if(call===0){
@@ -161,11 +179,11 @@ document.getElementById('analyze').onclick=()=>{
   }
   actionBadge.textContent=suggested;
   recommendation.textContent=detail;
-  explanation.textContent=`Estimated equity versus ${nOpp} ${style} opponent(s), using a simplified ${action} range model. Equity is ${margin>=0?'above':'below'} the pot-odds threshold by ${Math.abs(margin).toFixed(1)} percentage points. This simplified tool does not calculate a full raise strategy, bet sizing, or future-street expected value.`;
+  explanation.textContent=`Estimated equity versus ${nOpp} ${style} opponent(s), using a simplified ${action} range model. Win probability excludes ties; tie probability is shown separately. Equity is ${margin>=0?'above':'below'} the pot-odds threshold by ${Math.abs(margin).toFixed(1)} percentage points. This simplified tool does not calculate a full raise strategy, bet sizing, or future-street expected value.`;
   message.textContent='Analysis complete. Change assumptions and run it again to compare.';
  },30);
 };
-document.getElementById('clear').onclick=()=>{ids.forEach(id=>document.getElementById(id).value='');['equity','potOdds','handName','trialCount'].forEach(id=>document.getElementById(id).textContent='—');equityBar.style.width='0';actionBadge.textContent='—';recommendation.textContent='Choose your cards and analyze a hand.';explanation.textContent='Equity is estimated against weighted opponent starting-hand ranges.';message.textContent='';render()};
-render();
+document.getElementById('clear').onclick=()=>{ids.forEach(id=>document.getElementById(id).value='');updateCardOptions();updateOpponentVisibility();['equity','winProbability','tieProbability','potOdds','handName','trialCount'].forEach(id=>document.getElementById(id).textContent='—');equityBar.style.width='0';actionBadge.textContent='—';recommendation.textContent='Choose your cards and analyze a hand.';explanation.textContent='Equity is estimated against weighted opponent starting-hand ranges.';message.textContent='';render()};
+document.getElementById('opponents').addEventListener('change',updateOpponentVisibility);updateCardOptions();updateOpponentVisibility();render();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./service-worker.js').catch(()=>{});
 </script></body></html>
