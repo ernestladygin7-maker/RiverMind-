@@ -65,6 +65,17 @@ footer{color:#8fa69a;font-size:11px;line-height:1.5;margin-top:20px}
 <div id="actionBadge" class="metric" style="font-size:25px">—</div>
 <div id="recommendation">Choose your cards and analyze a hand.</div>
 </div>
+<div class="resultbox" style="margin-top:13px">
+<div class="caption">Action comparison · estimated EV from this decision point</div>
+<div class="resultgrid" style="margin-top:9px">
+<div><div class="caption">Fold / baseline</div><strong id="evFold">€0.00</strong></div>
+<div><div class="caption">Check / call</div><strong id="evCall">—</strong></div>
+<div><div class="caption">Raise</div><strong id="evRaise">—</strong></div>
+<div><div class="caption">Suggested raise size</div><strong id="raiseSize">—</strong></div>
+<div><div class="caption">Estimated fold chance</div><strong id="foldChance">—</strong></div>
+</div>
+<p class="note" id="evExplanation">EV estimates appear after analysis. They use simplified assumptions and are not solver outputs.</p>
+</div>
 <p class="note" id="explanation">Equity is estimated against weighted opponent starting-hand ranges. Win probability excludes ties; equity gives you a share of tied pots.</p>
 </section>
 <section class="panel">
@@ -167,23 +178,55 @@ document.getElementById('analyze').onclick=()=>{
   const hand=board.length>=3?bestHand(hero.concat(board)):null;
   equity.textContent=eq.toFixed(1)+'%';winProbability.textContent=result.winProbability.toFixed(1)+'%';tieProbability.textContent=result.tieProbability.toFixed(1)+'%';equityBar.style.width=Math.max(0,Math.min(100,eq))+'%';potOdds.textContent=threshold.toFixed(1)+'%';handName.textContent=hand?handLabel(hand):'Pre-flop';trialCount.textContent=result.done.toLocaleString();
   const margin=eq-threshold;
-  let suggested='CALL', detail='';
-  if(call===0){
-    suggested='CHECK'; detail='No amount is required to continue. Checking keeps the pot under control; consider betting only with a separate value or bluff plan.';
-  } else if(margin < -3){
-    suggested='FOLD'; detail='Your estimated equity is below the price offered by the pot. Folding is the cautious default under these simplified assumptions.';
-  } else if(margin <= 8){
-    suggested='CALL / CLOSE'; detail='Your estimate is near the pot-odds threshold. This is a close spot; position, opponent tendencies and future-street plans matter.';
+  const stack=Math.max(0,+get('stack'));
+  const callCost=Math.min(call,stack);
+  const potNow=pot;
+  const callEV=callCost===0 ? (eq/100)*potNow : (eq/100)*(potNow+callCost)-callCost;
+
+  // A deliberately transparent, simplified fold-equity estimate.
+  // It is a heuristic, not a population model or a solver.
+  const styleFold={tight:0.42,balanced:0.30,loose:0.18,aggressive:0.22}[style];
+  const actionFold={unknown:0.28,limp:0.16,raise:0.30,threebet:0.40}[action];
+  const positionFold={early:0.02,middle:0.04,late:0.08,blind:0.00}[position];
+  const boardPressure=board.length>=3?0.03:0;
+  const estimatedFold=Math.max(0.05,Math.min(0.68,styleFold+actionFold+positionFold+boardPressure-0.35));
+  const maxRaise=Math.max(0,stack-callCost);
+  const suggestedRaise=Math.min(maxRaise,Math.max(callCost*2, potNow*0.66, 1));
+  const calledPot=potNow+callCost+(2*suggestedRaise);
+  const raiseCalledEV=(eq/100)*calledPot-(callCost+suggestedRaise);
+  const raiseEV=estimatedFold*potNow+(1-estimatedFold)*raiseCalledEV;
+  const checkEV=callCost===0?(eq/100)*potNow:null;
+
+  const money=v=>((v<0?'-':'')+'€'+Math.abs(v).toFixed(2));
+  evFold.textContent=money(0);
+  evCall.textContent=money(callCost===0?checkEV:callEV);
+  evRaise.textContent=money(raiseEV);
+  raiseSize.textContent=suggestedRaise>0?money(suggestedRaise):'Not available';
+  foldChance.textContent=(estimatedFold*100).toFixed(0)+'%';
+  evExplanation.textContent=`Raise EV assumes opponents fold ${(estimatedFold*100).toFixed(0)}% of the time; if called, it models one caller. Raise size is an incremental amount beyond calling. These assumptions are rough heuristics and can be very wrong, especially multiway or in 3-bet pots. EV is measured from this decision point; prior contributions are treated as sunk.`;
+
+  let suggested='FOLD', detail='';
+  const bestContinue=Math.max(callCost===0?checkEV:callEV,raiseEV);
+  if(callCost===0){
+    suggested=raiseEV>checkEV?'RAISE':'CHECK';
+    detail=suggested==='RAISE'?'The simplified raise model estimates a higher EV than checking. Treat this as a rough candidate, not a reliable bluff/value sizing instruction.':'Checking has the highest estimated EV among the modeled options. A bet/raise may still be useful for value or protection, but this model is simplified.';
+  } else if(bestContinue<=0){
+    suggested='FOLD';
+    detail='Folding is the baseline. The simplified estimates do not show a positive-EV call or raise under the current assumptions.';
+  } else if(raiseEV>callEV){
+    suggested='RAISE';
+    detail=`The rough raise model gives the highest estimated EV. Consider raising about ${money(suggestedRaise)} more than the call, subject to position, opponent tendencies and stack depth.`;
   } else {
-    suggested='CALL'; detail='Your estimated equity is comfortably above the pot-odds threshold. Calling may be profitable if the range assumptions are reasonable.';
+    suggested='CALL';
+    detail='Calling has the highest estimated EV among the simplified choices. The raise model does not compensate for the extra risk.';
   }
   actionBadge.textContent=suggested;
   recommendation.textContent=detail;
-  explanation.textContent=`Estimated equity versus ${nOpp} ${style} opponent(s), using a simplified ${action} range model. Win probability excludes ties; tie probability is shown separately. Equity is ${margin>=0?'above':'below'} the pot-odds threshold by ${Math.abs(margin).toFixed(1)} percentage points. This simplified tool does not calculate a full raise strategy, bet sizing, or future-street expected value.`;
+  explanation.textContent=`Estimated equity versus ${nOpp} ${style} opponent(s), using a simplified ${action} range model. Win probability excludes ties; tie probability is shown separately. Equity is ${margin>=0?'above':'below'} the pot-odds threshold by ${Math.abs(margin).toFixed(1)} percentage points. Raise EV uses a heuristic fold estimate and a one-caller assumption; it is not GTO or a full future-street EV model.`;
   message.textContent='Analysis complete. Change assumptions and run it again to compare.';
  },30);
 };
-document.getElementById('clear').onclick=()=>{ids.forEach(id=>document.getElementById(id).value='');updateCardOptions();updateOpponentVisibility();['equity','winProbability','tieProbability','potOdds','handName','trialCount'].forEach(id=>document.getElementById(id).textContent='—');equityBar.style.width='0';actionBadge.textContent='—';recommendation.textContent='Choose your cards and analyze a hand.';explanation.textContent='Equity is estimated against weighted opponent starting-hand ranges.';message.textContent='';render()};
+document.getElementById('clear').onclick=()=>{ids.forEach(id=>document.getElementById(id).value='');updateCardOptions();updateOpponentVisibility();['equity','winProbability','tieProbability','potOdds','handName','trialCount'].forEach(id=>document.getElementById(id).textContent='—');['evCall','evRaise','raiseSize','foldChance'].forEach(id=>document.getElementById(id).textContent='—');document.getElementById('evFold').textContent='€0.00';document.getElementById('evExplanation').textContent='EV estimates appear after analysis. They use simplified assumptions and are not solver outputs.';equityBar.style.width='0';actionBadge.textContent='—';recommendation.textContent='Choose your cards and analyze a hand.';explanation.textContent='Equity is estimated against weighted opponent starting-hand ranges.';message.textContent='';render()};
 document.getElementById('opponents').addEventListener('change',updateOpponentVisibility);updateCardOptions();updateOpponentVisibility();render();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./service-worker.js').catch(()=>{});
 </script></body></html>
