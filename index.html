@@ -65,8 +65,9 @@ footer{color:#8fa69a;font-size:11px;line-height:1.5;margin-top:20px}
 <div id="actionBadge" class="metric" style="font-size:25px">—</div>
 <div id="recommendation">Choose your cards and analyze a hand.</div>
 </div>
-<div class="resultbox" style="margin-top:13px">
-<div class="caption">Action comparison · estimated EV from this decision point</div>
+<details class="resultbox" style="margin-top:13px">
+<summary style="cursor:pointer;font-weight:800">Why this recommendation? (optional details)</summary>
+<div class="caption" style="margin-top:10px">Estimated action values</div>
 <div class="resultgrid" style="margin-top:9px">
 <div><div class="caption">Fold / baseline</div><strong id="evFold">€0.00</strong></div>
 <div><div class="caption">Check / call</div><strong id="evCall">—</strong></div>
@@ -75,7 +76,7 @@ footer{color:#8fa69a;font-size:11px;line-height:1.5;margin-top:20px}
 <div><div class="caption">Estimated fold chance</div><strong id="foldChance">—</strong></div>
 </div>
 <p class="note" id="evExplanation">EV estimates appear after analysis. They use simplified assumptions and are not solver outputs.</p>
-</div>
+</details>
 <p class="note" id="explanation">Equity is estimated against weighted opponent starting-hand ranges. Win probability excludes ties; equity gives you a share of tied pots.</p>
 </section>
 <section class="panel">
@@ -90,7 +91,7 @@ for(const s of suits)for(const r of ranks)deck.push(r+s);
 const baseIds=['h1','h2','b1','b2','b3','b4','b5'];
 const oppIds=Array.from({length:7},(_,i)=>[`o${i+1}a`,`o${i+1}b`]).flat();
 const ids=[...baseIds,...oppIds];
-for(const id of ids){const el=document.getElementById(id);el.innerHTML='<option value="">Not selected</option>'+deck.map(c=>`<option value="${c}">${c}</option>`).join('');el.addEventListener('change',()=>{updateCardOptions();render();updateOpponentVisibility()})}
+for(const id of ids){const el=document.getElementById(id);el.innerHTML='<option value="">Not selected</option>'+deck.map(c=>`<option value="${c}">${c.startsWith('T')?'10'+c.slice(1):c}</option>`).join('');el.addEventListener('change',()=>{updateCardOptions();render();updateOpponentVisibility()})}
 function get(id){return document.getElementById(id).value}
 function selected(){return ids.map(get).filter(Boolean)}
 function updateCardOptions(){
@@ -100,7 +101,7 @@ function updateCardOptions(){
 }
 function updateOpponentVisibility(){const n=+get('opponents');document.querySelectorAll('.oppCards').forEach(el=>{el.style.display=+el.dataset.opponent<=n?'block':'none'})}
 function knownOpponents(n){return Array.from({length:n},(_,i)=>[get(`o${i+1}a`),get(`o${i+1}b`)])}
-function draw(id,vals,n){document.getElementById(id).innerHTML=Array.from({length:n},(_,i)=>{const c=vals[i];return c?`<div class="playing-card ${'♥♦'.includes(c[1])?'red':''}">${c}</div>`:'<div class="playing-card back">?</div>'}).join('')}
+function draw(id,vals,n){document.getElementById(id).innerHTML=Array.from({length:n},(_,i)=>{const c=vals[i];return c?`<div class="playing-card ${'♥♦'.includes(c[1])?'red':''}">${c.startsWith('T')?'10'+c.slice(1):c}</div>`:'<div class="playing-card back">?</div>'}).join('')}
 function render(){draw('holeDisplay',[get('h1'),get('h2')],2);draw('boardDisplay',[get('b1'),get('b2'),get('b3'),get('b4'),get('b5')],5)}
 function shuffled(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function fiveRank(cs){
@@ -183,16 +184,17 @@ document.getElementById('analyze').onclick=()=>{
   const potNow=pot;
   const callEV=callCost===0 ? (eq/100)*potNow : (eq/100)*(potNow+callCost)-callCost;
 
-  // A deliberately transparent, simplified fold-equity estimate.
-  // It is a heuristic, not a population model or a solver.
-  const styleFold={tight:0.42,balanced:0.30,loose:0.18,aggressive:0.22}[style];
-  const actionFold={unknown:0.28,limp:0.16,raise:0.30,threebet:0.40}[action];
-  const positionFold={early:0.02,middle:0.04,late:0.08,blind:0.00}[position];
-  const boardPressure=board.length>=3?0.03:0;
-  const estimatedFold=Math.max(0.05,Math.min(0.68,styleFold+actionFold+positionFold+boardPressure-0.35));
+  // Conservative, simplified raise model. Not a solver.
+  const styleFold={tight:0.36,balanced:0.27,loose:0.17,aggressive:0.20}[style];
+  const actionFold={unknown:0.25,limp:0.14,raise:0.24,threebet:0.30}[action];
+  const positionFold={early:0.00,middle:0.02,late:0.05,blind:0.00}[position];
+  const boardPressure=board.length>=3?0.02:0;
+  const oneOpponentFold=Math.max(0.05,Math.min(0.65,styleFold+actionFold+positionFold+boardPressure-0.30));
+  const estimatedFold=Math.pow(oneOpponentFold,nOpp);
   const maxRaise=Math.max(0,stack-callCost);
-  const suggestedRaise=Math.min(maxRaise,Math.max(callCost*2, potNow*0.66, 1));
-  const calledPot=potNow+callCost+(2*suggestedRaise);
+  const suggestedRaise=Math.min(maxRaise,Math.max(callCost*2,potNow*0.66,1));
+  const expectedCallers=1+Math.min(nOpp-1,Math.max(0,(nOpp-1)*(1-oneOpponentFold)*0.35));
+  const calledPot=potNow+callCost+suggestedRaise*(1+expectedCallers);
   const raiseCalledEV=(eq/100)*calledPot-(callCost+suggestedRaise);
   const raiseEV=estimatedFold*potNow+(1-estimatedFold)*raiseCalledEV;
   const checkEV=callCost===0?(eq/100)*potNow:null;
@@ -203,7 +205,7 @@ document.getElementById('analyze').onclick=()=>{
   evRaise.textContent=money(raiseEV);
   raiseSize.textContent=suggestedRaise>0?money(suggestedRaise):'Not available';
   foldChance.textContent=(estimatedFold*100).toFixed(0)+'%';
-  evExplanation.textContent=`Raise EV assumes opponents fold ${(estimatedFold*100).toFixed(0)}% of the time; if called, it models one caller. Raise size is an incremental amount beyond calling. These assumptions are rough heuristics and can be very wrong, especially multiway or in 3-bet pots. EV is measured from this decision point; prior contributions are treated as sunk.`;
+  evExplanation.textContent=`Raise EV uses a rough whole-table fold estimate of ${(estimatedFold*100).toFixed(0)}% and an approximate caller count of ${expectedCallers.toFixed(1)}. Raise size is extra beyond calling. This is a simplified estimate, not solver output; multiway responses and future streets are not fully modeled. Earlier contributions are sunk.`;
 
   let suggested='FOLD', detail='';
   const bestContinue=Math.max(callCost===0?checkEV:callEV,raiseEV);
@@ -213,7 +215,7 @@ document.getElementById('analyze').onclick=()=>{
   } else if(bestContinue<=0){
     suggested='FOLD';
     detail='Folding is the baseline. The simplified estimates do not show a positive-EV call or raise under the current assumptions.';
-  } else if(raiseEV>callEV){
+  } else if(maxRaise>0 && suggestedRaise>0 && raiseEV>callEV){
     suggested='RAISE';
     detail=`The rough raise model gives the highest estimated EV. Consider raising about ${money(suggestedRaise)} more than the call, subject to position, opponent tendencies and stack depth.`;
   } else {
@@ -222,7 +224,7 @@ document.getElementById('analyze').onclick=()=>{
   }
   actionBadge.textContent=suggested;
   recommendation.textContent=detail;
-  explanation.textContent=`Estimated equity versus ${nOpp} ${style} opponent(s), using a simplified ${action} range model. Win probability excludes ties; tie probability is shown separately. Equity is ${margin>=0?'above':'below'} the pot-odds threshold by ${Math.abs(margin).toFixed(1)} percentage points. Raise EV uses a heuristic fold estimate and a one-caller assumption; it is not GTO or a full future-street EV model.`;
+  explanation.textContent=`Estimated equity versus ${nOpp} ${style} opponent(s), using a simplified ${action} range model. Win probability excludes ties; tie probability is shown separately. Equity is ${margin>=0?'above':'below'} the pot-odds threshold by ${Math.abs(margin).toFixed(1)} percentage points. Raise EV uses simplified fold and caller estimates; it is not GTO or a full future-street EV model.`;
   message.textContent='Analysis complete. Change assumptions and run it again to compare.';
  },30);
 };
